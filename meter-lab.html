@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meter Lab — Multimeter &amp; Oscilloscope Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070b12; --bg2:#0a1119; --panel:#0d1622; --panel2:#101c28;
+  --line:#1c2b3a; --teal:#2dd4bf; --teal2:#5eead4; --teal3:#7dffca;
+  --amber:#facc15; --green:#22c55e; --red:#ef4444; --probe:#f43f5e;
+  --ink:#e7f0f7; --dim:#8ea6b8; --dim2:#5f7688;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.55;overflow-x:hidden}
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+h1,h2,h3{font-family:Rajdhani,sans-serif;letter-spacing:.02em;margin:0}
+b{color:var(--ink)}
+i{color:var(--teal2);font-style:italic}
+
+/* ---- top bar ---- */
+.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:18px;
+  padding:12px 22px;background:rgba(8,13,20,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{font-family:Rajdhani;font-weight:700;font-size:20px;letter-spacing:.14em;color:var(--teal2);
+  text-shadow:0 0 16px rgba(45,212,191,.4)}
+.logo .dot{color:var(--amber)}
+.tabs{display:flex;gap:6px;margin-left:6px}
+.tab{font-family:Rajdhani;font-weight:600;font-size:15px;letter-spacing:.04em;color:var(--dim);
+  background:transparent;border:1px solid transparent;padding:7px 16px;border-radius:9px;cursor:pointer;transition:.15s}
+.tab:hover{color:var(--teal2)}
+.tab.active{color:#04120f;background:linear-gradient(180deg,var(--teal2),var(--teal));border-color:var(--teal2);
+  box-shadow:0 0 18px rgba(45,212,191,.35)}
+#progress{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--dim);
+  border:1px solid var(--line);padding:5px 12px;border-radius:20px}
+
+/* ---- layout ---- */
+#app{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 22px 80px}
+.screen{animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);margin-bottom:6px}
+.big{font-size:44px;font-weight:700;margin-bottom:8px;background:linear-gradient(120deg,#fff,var(--teal2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.big2{font-size:34px;font-weight:700;margin-bottom:8px;color:var(--ink)}
+.lede{color:var(--dim);max-width:70ch;margin:0 0 26px}
+.btn{font-family:Rajdhani;font-weight:600;letter-spacing:.03em;font-size:15px;color:#04120f;
+  background:linear-gradient(180deg,var(--teal2),var(--teal));border:none;padding:9px 16px;border-radius:9px;cursor:pointer;transition:.15s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--teal2);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--teal2)}
+.btn.small{font-size:13px;padding:7px 13px}
+.btn.tiny{font-size:15px;padding:2px 12px;line-height:1}
+.btn.go{background:linear-gradient(180deg,#34d399,#059669);color:#032015}
+
+/* ---- meter select ---- */
+.meter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.meter-card{display:flex;flex-direction:column;background:linear-gradient(180deg,var(--panel),var(--bg2));
+  border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;transition:.18s}
+.meter-card:hover{border-color:var(--teal);transform:translateY(-3px);box-shadow:0 12px 34px rgba(0,0,0,.45)}
+.meter-card.primary{border-color:rgba(45,212,191,.5);box-shadow:0 0 0 1px rgba(45,212,191,.15) inset}
+.meter-card .thumb{width:100%;height:150px;display:block;background:radial-gradient(120% 90% at 50% 10%,rgba(45,212,191,.09),transparent)}
+.mc-body{padding:14px 16px 18px;display:flex;flex-direction:column;gap:4px;flex:1}
+.mc-type{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;color:var(--teal);text-transform:uppercase}
+.mc-body h3{font-size:21px;color:var(--ink)}
+.mc-body p{margin:2px 0 0;font-size:13px;color:var(--dim)}
+.mc-tag{margin-top:10px;align-self:flex-start;font-size:11px;font-family:'JetBrains Mono',monospace;
+  padding:3px 9px;border-radius:20px;border:1px solid var(--line);color:var(--dim2)}
+.meter-card.primary .mc-tag{color:#04120f;background:var(--teal2);border-color:var(--teal2)}
+
+/* ---- bench ---- */
+.bench-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.bh-title h2{font-size:24px;color:var(--ink)}
+.bh-title span{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--teal);letter-spacing:.05em}
+.pick-wrap{margin-left:auto;display:flex;flex-direction:column;gap:3px}
+.pick-wrap span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim2);font-family:'JetBrains Mono',monospace}
+.scene-pick,.sig-sel{font-family:Inter;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer}
+.bench-grid{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+.lessons{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:14px;padding:14px}
+.lessons-h{font-size:16px;color:var(--teal2);letter-spacing:.06em;margin-bottom:10px;text-transform:uppercase;font-size:13px;font-family:'JetBrains Mono',monospace}
+.lesson-list{display:flex;flex-direction:column;gap:5px;max-height:290px;overflow:auto;padding-right:4px}
+.lesson-item{display:flex;align-items:center;gap:9px;text-align:left;background:var(--panel2);border:1px solid var(--line);
+  border-radius:9px;padding:9px 11px;cursor:pointer;color:var(--ink);font-size:13.5px;font-family:Inter;transition:.14s}
+.lesson-item:hover{border-color:var(--teal)}
+.lesson-item.sel{border-color:var(--teal2);background:rgba(45,212,191,.1)}
+.lesson-item.done{color:var(--dim)}
+.li-check{width:15px;color:var(--green);font-weight:700}
+.li-title{flex:1}
+.li-fn{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--teal)}
+.lesson-active{margin-top:14px;border-top:1px solid var(--line);padding-top:13px}
+.la-title{font-family:Rajdhani;font-weight:600;font-size:18px;color:var(--teal2);margin-bottom:6px}
+.la-teach{font-size:13.5px;color:var(--dim);margin-bottom:12px}
+.la-teach b{color:var(--ink)}
+.la-controls{display:flex;gap:7px;flex-wrap:wrap}
+.la-feedback{margin-top:12px;font-size:13.5px;padding:0;max-height:0;overflow:hidden;transition:.2s;color:var(--dim)}
+.la-feedback.show{max-height:400px;padding:11px 13px;border-radius:9px}
+.la-feedback.info{background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.3)}
+.la-feedback.ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.45);color:#bbf7d0}
+.la-feedback.bad{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.45);color:#fecaca}
+.la-feedback .btn{display:block}
+.free{font-size:13px;color:var(--dim2)}
+.alldone{margin-top:10px;font-size:12.5px;color:var(--teal2)}
+
+/* ---- stage: meter + scene ---- */
+.stage{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+.meter-panel{background:linear-gradient(180deg,#0f1a16,#0a1310);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.lcd{width:100%;background:linear-gradient(180deg,#0c1f14,#0a1a10);border:1px solid #1f5f4f;border-radius:10px;padding:10px 14px;box-shadow:0 0 22px rgba(45,212,191,.12) inset}
+.lcd-top{display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:11px;color:#3d8b76}
+.lcd-func{color:#5eead4;letter-spacing:.03em}
+.lcd-beep{opacity:.15;transition:.1s}
+.lcd-beep.on{opacity:1;color:var(--amber);text-shadow:0 0 8px var(--amber)}
+.lcd-read{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;margin-top:2px}
+.lcd-num{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:38px;color:var(--teal3);text-shadow:0 0 14px rgba(125,255,202,.4);letter-spacing:.01em}
+.lcd-num.ol{color:var(--amber);text-shadow:0 0 12px rgba(250,204,21,.4)}
+.lcd-unit{font-family:'JetBrains Mono',monospace;font-size:16px;color:#5eead4;min-width:34px;text-align:left}
+.dial{width:220px;height:220px}
+.jacks{display:flex;gap:8px;width:100%;justify-content:center}
+.jack{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.jack.com{cursor:default}
+.jack-hole{width:30px;height:30px;border-radius:50%;background:#060d0a;border:2px solid #2b4a42;display:flex;align-items:center;justify-content:center;transition:.14s}
+.jack:hover .jack-hole{border-color:var(--teal2)}
+.plug{width:15px;height:15px;border-radius:50%;background:transparent;transition:.14s}
+.plug.black{background:#cbd5e1;box-shadow:0 0 8px rgba(203,213,225,.5)}
+.plug.red{background:var(--probe);box-shadow:0 0 9px rgba(244,63,94,.6)}
+.jack-lb{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim2)}
+.warn{font-size:12px;color:var(--amber);max-height:0;overflow:hidden;transition:.2s;text-align:center}
+.warn.show{max-height:60px;margin-top:2px}
+
+.scene-wrap{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:14px}
+.scene-desc{font-size:12.5px;color:var(--dim);margin-bottom:8px}
+.scene-desc b{color:var(--teal2)}
+.benchsvg{width:100%;height:auto;display:block;touch-action:none;user-select:none}
+.node{cursor:pointer}
+.probe .tip{touch-action:none}
+.probe-hint{font-size:12px;color:var(--dim2);text-align:center;margin-top:6px}
+.probe-hint .k{color:#cbd5e1}.probe-hint .r{color:var(--probe)}
+
+/* ---- oscilloscope ---- */
+.scope-grid{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
+.scope-screen{background:#06120f;border:1px solid #123;border-radius:14px;padding:8px;box-shadow:0 0 30px rgba(45,212,191,.1) inset}
+.scope-canvas{width:100%;display:block;border-radius:8px}
+.scope-controls{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-top:14px}
+.ctrl{display:flex;flex-direction:column;gap:5px}
+.ctrl-lb{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim2)}
+.ctrl-row{display:flex;align-items:center;gap:8px}
+.ctrl-val{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--teal3);min-width:72px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 4px}
+.sig-row{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.sig-lb{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim2)}
+.duty-wrap{display:flex;align-items:center;gap:8px}
+.duty-wrap span{font-size:11px;color:var(--dim2);font-family:'JetBrains Mono',monospace}
+.scope-meas{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:16px}
+.meas-cell{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 6px;text-align:center}
+.meas-k{display:block;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim2);letter-spacing:.08em}
+.meas-v{display:block;font-family:'JetBrains Mono',monospace;font-size:15px;color:var(--teal3);margin-top:3px}
+.scope-lessons{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:14px;padding:14px}
+.scope-chips{display:flex;flex-direction:column;gap:6px}
+.scope-chip{text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;cursor:pointer;color:var(--ink);font-size:13.5px;font-family:Inter;transition:.14s}
+.scope-chip:hover{border-color:var(--teal)}
+.scope-chip.sel{border-color:var(--teal2);background:rgba(45,212,191,.1)}
+.scope-chip.done{color:var(--dim)}
+.scope-lesson-body{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.choice-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:4px}
+
+@media(max-width:900px){
+  .bench-grid,.stage,.scope-grid{grid-template-columns:1fr}
+  .lesson-list{max-height:200px}
+  .big{font-size:34px}
+}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<header class="topbar">
+  <div class="logo">METER<span class="dot">·</span>LAB</div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="mm">Multimeter</button>
+    <button class="tab" data-tab="scope">Oscilloscope</button>
+  </nav>
+  <div id="progress">0/14 lessons</div>
+</header>
+<main id="app"></main>
+<script>
+/* ================================================================
+   METER LAB — interactive multimeter & oscilloscope trainer
+   Single-file app logic. Author-built original representations of
+   real meter TYPES/models (names used nominally for familiarity).
+   ================================================================ */
+(function(){
+"use strict";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> [...(r||document).querySelectorAll(s)];
+const el = (t,c,h)=>{const e=document.createElement(t); if(c)e.className=c; if(h!=null)e.innerHTML=h; return e;};
+const NS="http://www.w3.org/2000/svg";
+const svgEl=(t,a)=>{const e=document.createElementNS(NS,t); for(const k in(a||{}))e.setAttribute(k,a[k]); return e;};
+
+/* ---------- persistent progress (guarded; works on Pages, degrades in sandbox) ---------- */
+const store = (()=>{
+  let mem={};
+  try{ localStorage.setItem("__t","1"); localStorage.removeItem("__t");
+    return { get:k=>localStorage.getItem(k), set:(k,v)=>localStorage.setItem(k,v) }; }
+  catch(e){ return { get:k=>mem[k]||null, set:(k,v)=>{mem[k]=v;} }; }
+})();
+function loadProgress(){ try{ return new Set(JSON.parse(store.get("meterlab.done")||"[]")); }catch(e){ return new Set(); } }
+function saveProgress(){ store.set("meterlab.done", JSON.stringify([...state.done])); renderProgress(); }
+
+/* ---------- app state ---------- */
+const state = {
+  tab:"mm", mmScreen:"select", meterId:"fluke87v",
+  sceneId:null, lessonId:null, phase:"idle",  // idle | demo | practice | done
+  redJack:"vohm",                              // vohm | 10a | ma
+  probes:{ red:null, black:null },             // node ids
+  done: loadProgress(),
+};
+
+/* ================================================================
+   METERS (real model names; original renderings)
+   ================================================================ */
+const METERS = {
+  fluke87v:{ name:"Fluke 87V", type:"Digital · True-RMS Industrial", full:true,
+    blurb:"The industrial workhorse. True-RMS, high accuracy, and every function you need — the full lesson suite lives here.",
+    funcs:["dcv","acv","res","cont","diode","cap","dca","freq","temp"] },
+  fluke15b:{ name:"Fluke 15B+", type:"Digital · General Purpose", full:false,
+    blurb:"A rugged, popular everyday DMM. Manual-ranging core functions — great once you know the 87V.",
+    funcs:["dcv","acv","res","cont","diode","cap","dca","freq"] },
+  simpson260:{ name:"Simpson 260", type:"Analog · Needle VOM", full:false,
+    blurb:"The classic analog volt-ohm-milliammeter. You read a swinging needle against a mirrored scale.",
+    funcs:["dcv","acv","res","dca"] },
+  fluke376:{ name:"Fluke 376 FC", type:"Clamp · AC/DC Current", full:false,
+    blurb:"Measures current by clamping around a conductor — no breaking the circuit. Also does voltage & resistance.",
+    funcs:["dca","acv","dcv","res"] },
+  fluke107:{ name:"Fluke 107", type:"Pocket · Auto-Ranging", full:false,
+    blurb:"A palm-sized auto-ranging DMM for quick field checks. Auto-picks the range for you.",
+    funcs:["dcv","acv","res","cont","diode","cap"] },
+};
+const FUNCS = {
+  dcv:{label:"DC Voltage", sym:"V⎓", jack:"vohm", unit:"V"},
+  acv:{label:"AC Voltage", sym:"V∿", jack:"vohm", unit:"V"},
+  res:{label:"Resistance", sym:"Ω", jack:"vohm", unit:"Ω"},
+  cont:{label:"Continuity", sym:"•))", jack:"vohm", unit:"Ω"},
+  diode:{label:"Diode Test", sym:"▷|", jack:"vohm", unit:"V"},
+  cap:{label:"Capacitance", sym:"⊣⊢", jack:"vohm", unit:"F"},
+  dca:{label:"DC Current", sym:"A⎓", jack:"10a", unit:"A"},
+  freq:{label:"Frequency", sym:"Hz", jack:"vohm", unit:"Hz"},
+  temp:{label:"Temperature", sym:"°", jack:"vohm", unit:"°C"},
+};
+
+/* ================================================================
+   ANIMATED BACKGROUND — current flowing along PCB traces
+   ================================================================ */
+function background(){
+  const c=$("#bg"), ctx=c.getContext("2d");
+  const DPR=Math.min(devicePixelRatio||1,2);
+  let W,H,traces=[],pulses=[];
+  function resize(){ W=c.width=innerWidth*DPR; H=c.height=innerHeight*DPR;
+    c.style.width=innerWidth+"px"; c.style.height=innerHeight+"px"; build(); }
+  function build(){
+    traces=[]; pulses=[];
+    const step=90*DPR, cols=Math.ceil(W/step)+1, rows=Math.ceil(H/step)+1;
+    // build orthogonal "traces" (Manhattan routing) between random grid pts
+    for(let i=0;i<cols*rows*0.5;i++){
+      const x=(Math.random()*cols|0)*step, y=(Math.random()*rows|0)*step;
+      const horiz=Math.random()<.5, len=(1+ (Math.random()*3|0))*step;
+      const x2=horiz? x+len : x, y2=horiz? y : y+len;
+      traces.push({x,y,x2,y2});
+    }
+    const n=reduce?0:Math.min(40,traces.length);
+    for(let i=0;i<n;i++) pulses.push({t:Math.random(),ti:(Math.random()*traces.length)|0,sp:.002+Math.random()*.004,amber:Math.random()<.2});
+  }
+  let raf;
+  function frame(){
+    ctx.clearRect(0,0,W,H);
+    ctx.lineWidth=DPR;
+    ctx.strokeStyle="rgba(45,212,191,0.05)";
+    for(const t of traces){ ctx.beginPath(); ctx.moveTo(t.x,t.y);
+      // routed elbow
+      ctx.lineTo(t.x2,t.y); ctx.lineTo(t.x2,t.y2); ctx.stroke();
+      ctx.fillStyle="rgba(45,212,191,0.09)";
+      ctx.beginPath();ctx.arc(t.x,t.y,1.6*DPR,0,7);ctx.fill();
+      ctx.beginPath();ctx.arc(t.x2,t.y2,1.6*DPR,0,7);ctx.fill();
+    }
+    for(const p of pulses){
+      p.t+=p.sp; if(p.t>=1){p.t=0;p.ti=(Math.random()*traces.length)|0;}
+      const t=traces[p.ti]; if(!t)continue;
+      // travel along the elbow path
+      const seg1=Math.abs(t.x2-t.x), seg2=Math.abs(t.y2-t.y), tot=seg1+seg2||1;
+      const d=p.t*tot; let x,y;
+      if(d<seg1){ x=t.x+Math.sign(t.x2-t.x)*d; y=t.y; }
+      else { x=t.x2; y=t.y+Math.sign(t.y2-t.y)*(d-seg1); }
+      const col=p.amber?"250,204,21":"94,234,212";
+      const g=ctx.createRadialGradient(x,y,0,x,y,7*DPR);
+      g.addColorStop(0,`rgba(${col},.85)`); g.addColorStop(1,`rgba(${col},0)`);
+      ctx.fillStyle=g; ctx.beginPath();ctx.arc(x,y,7*DPR,0,7);ctx.fill();
+      ctx.fillStyle=`rgba(${col},.95)`; ctx.beginPath();ctx.arc(x,y,1.5*DPR,0,7);ctx.fill();
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  resize(); addEventListener("resize",()=>{cancelAnimationFrame(raf);resize();if(!reduce)frame();});
+  if(reduce) frame(),cancelAnimationFrame(raf); else frame();
+}
+
+/* ================================================================
+   SHELL / ROUTER
+   ================================================================ */
+function renderProgress(){
+  const total=LESSONS.length;
+  const done=LESSONS.filter(l=>state.done.has(l.id)).length;
+  $("#progress").textContent=`${done}/${total} lessons`;
+}
+function setTab(t){ state.tab=t; $$(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===t)); route(); }
+function route(){
+  const app=$("#app"); app.innerHTML="";
+  if(state.tab==="mm"){ state.mmScreen==="select"? renderSelect(app) : renderBench(app); }
+  else renderScope(app);
+}
+
+/* ================================================================
+   METER SELECT SCREEN
+   ================================================================ */
+function renderSelect(app){
+  const wrap=el("div","screen select");
+  wrap.appendChild(el("div","eyebrow","Choose your instrument"));
+  wrap.appendChild(el("h1","big","Meter Lab"));
+  wrap.appendChild(el("p","lede","Pick a meter to train on. The <b>Fluke 87V</b> carries the full lesson suite — the others are here so you can get familiar with the real-world variety. You can switch anytime."));
+  const grid=el("div","meter-grid");
+  Object.keys(METERS).forEach(id=>{
+    const m=METERS[id];
+    const card=el("div","meter-card"+(m.full?" primary":""));
+    card.appendChild(meterThumb(id));
+    const body=el("div","mc-body");
+    body.appendChild(el("div","mc-type",m.type));
+    body.appendChild(el("h3",null,m.name));
+    body.appendChild(el("p",null,m.blurb));
+    const tag=el("div","mc-tag", m.full?"Full lessons":"Selectable");
+    body.appendChild(tag);
+    card.appendChild(body);
+    card.addEventListener("click",()=>{ state.meterId=id; state.mmScreen="bench";
+      state.sceneId=null; state.lessonId=null; state.phase="idle"; route(); });
+    grid.appendChild(card);
+  });
+  wrap.appendChild(grid);
+  app.appendChild(wrap);
+}
+
+/* meter thumbnail SVGs — stylized by TYPE */
+function meterThumb(id){
+  const s=svgEl("svg",{viewBox:"0 0 160 200",class:"thumb"});
+  const body=(x,y,w,h,r,fill)=>svgEl("rect",{x,y,width:w,height:h,rx:r,fill:fill||"#12303a",stroke:"#2dd4bf","stroke-width":"1.5"});
+  const lcd=(x,y,w,h,txt)=>{ s.appendChild(svgEl("rect",{x,y,width:w,height:h,rx:3,fill:"#0a1a12",stroke:"#1f5f4f"}));
+    const t=svgEl("text",{x:x+w-6,y:y+h-6,fill:"#7dffca","font-family":"'JetBrains Mono',monospace","font-size":"13","text-anchor":"end"}); t.textContent=txt; s.appendChild(t); };
+  const dial=(cx,cy,r)=>{ s.appendChild(svgEl("circle",{cx,cy,r,fill:"#0e2029",stroke:"#2dd4bf","stroke-width":"2"}));
+    s.appendChild(svgEl("circle",{cx,cy,r:r*.5,fill:"#0a151b"}));
+    s.appendChild(svgEl("line",{x1:cx,y1:cy,x2:cx,y2:cy-r*.85,stroke:"#facc15","stroke-width":"3","stroke-linecap":"round"}));
+    for(let a=0;a<12;a++){const ang=a/12*Math.PI*2; s.appendChild(svgEl("circle",{cx:cx+Math.sin(ang)*(r+7),cy:cy-Math.cos(ang)*(r+7),r:1.6,fill:"#5eead4"}));}
+  };
+  if(id==="fluke87v"||id==="fluke15b"){
+    s.appendChild(body(28,10,104,180,14, id==="fluke87v"?"#173a2e":"#1a2b3a"));
+    lcd(42,26,76,34, id==="fluke87v"?"4.200":"12.0");
+    dial(80,120,34);
+    ["#f43f5e","#111","#111"].forEach((c,i)=>s.appendChild(svgEl("circle",{cx:52+i*28,cy:178,r:5,fill:c,stroke:"#2dd4bf"})));
+  } else if(id==="simpson260"){
+    s.appendChild(body(20,14,120,172,10,"#2a2a2e"));
+    // needle arc
+    s.appendChild(svgEl("path",{d:"M36 96 A44 44 0 0 1 124 96",fill:"none",stroke:"#e5e7eb","stroke-width":"2"}));
+    s.appendChild(svgEl("line",{x1:80,y1:96,x2:110,y2:60,stroke:"#f43f5e","stroke-width":"2"}));
+    for(let a=0;a<=8;a++){const t=a/8,ang=Math.PI*(1-t); s.appendChild(svgEl("line",{x1:80+Math.cos(ang)*40,y1:96-Math.sin(ang)*40,x2:80+Math.cos(ang)*44,y2:96-Math.sin(ang)*44,stroke:"#9ca3af"}));}
+    dial(80,150,26);
+  } else if(id==="fluke376"){
+    // clamp jaw at top
+    s.appendChild(svgEl("path",{d:"M60 8 a34 34 0 1 1 40 0",fill:"none",stroke:"#facc15","stroke-width":"7","stroke-linecap":"round"}));
+    s.appendChild(body(40,66,80,126,12,"#173a2e"));
+    lcd(52,78,56,26,"9.84");
+    dial(80,150,26);
+  } else if(id==="fluke107"){
+    s.appendChild(body(48,10,64,182,16,"#1a2b3a"));
+    lcd(56,26,48,26,"3.31");
+    dial(80,110,24);
+    ["#f43f5e","#111"].forEach((c,i)=>s.appendChild(svgEl("circle",{cx:68+i*24,cy:176,r:4,fill:c,stroke:"#2dd4bf"})));
+  }
+  return s;
+}
+
+/* ================================================================
+   SCHEMATIC PRIMITIVES
+   ================================================================ */
+const P = {
+  wire:(g,x1,y1,x2,y2,c)=>g.appendChild(svgEl("line",{x1,y1,x2,y2,stroke:c||"#5eead4","stroke-width":"2.5","stroke-linecap":"round"})),
+  text:(g,x,y,t,fill,size,anchor)=>{const e=svgEl("text",{x,y,fill:fill||"#9fb3c8","font-family":"'JetBrains Mono',monospace","font-size":size||12,"text-anchor":anchor||"middle"});e.textContent=t;g.appendChild(e);return e;},
+  box:(g,x,y,w,h,label,sub)=>{g.appendChild(svgEl("rect",{x,y,width:w,height:h,rx:6,fill:"#0e2029",stroke:"#2dd4bf","stroke-width":"1.5"}));
+    P.text(g,x+w/2,y+h/2+ (sub?-2:4),label,"#e7f6f2",13); if(sub)P.text(g,x+w/2,y+h/2+13,sub,"#5eead4",10);},
+  resistor:(g,cx,cy,label)=>{const w=54; let d=`M${cx-w/2} ${cy}`; for(let i=0;i<6;i++){d+=` L${cx-w/2+ (i+0.5)*w/6} ${cy+(i%2?7:-7)}`;} d+=` L${cx+w/2} ${cy}`;
+    g.appendChild(svgEl("path",{d,fill:"none",stroke:"#5eead4","stroke-width":"2.5"})); P.text(g,cx,cy-13,label,"#facc15",11);},
+  batt:(g,cx,cy,label)=>{ P.wire(g,cx,cy-16,cx,cy-6); g.appendChild(svgEl("line",{x1:cx-14,y1:cy-6,x2:cx+14,y2:cy-6,stroke:"#e7f6f2","stroke-width":"3"}));
+    g.appendChild(svgEl("line",{x1:cx-8,y1:cy+2,x2:cx+8,y2:cy+2,stroke:"#e7f6f2","stroke-width":"2"}));
+    g.appendChild(svgEl("line",{x1:cx-14,y1:cy+10,x2:cx+14,y2:cy+10,stroke:"#e7f6f2","stroke-width":"3"}));
+    g.appendChild(svgEl("line",{x1:cx-8,y1:cy+18,x2:cx+8,y2:cy+18,stroke:"#e7f6f2","stroke-width":"2"}));
+    P.wire(g,cx,cy+18,cx,cy+28); P.text(g,cx+30,cy+4,label,"#facc15",11);
+    P.text(g,cx-22,cy-6,"+","#e7f6f2",14);},
+  cap:(g,cx,cy,label)=>{ g.appendChild(svgEl("line",{x1:cx-16,y1:cy,x2:cx-3,y2:cy,stroke:"#5eead4","stroke-width":"2.5"}));
+    g.appendChild(svgEl("line",{x1:cx-3,y1:cy-13,x2:cx-3,y2:cy+13,stroke:"#e7f6f2","stroke-width":"3"}));
+    g.appendChild(svgEl("line",{x1:cx+3,y1:cy-13,x2:cx+3,y2:cy+13,stroke:"#e7f6f2","stroke-width":"3"}));
+    g.appendChild(svgEl("line",{x1:cx+3,y1:cy,x2:cx+16,y2:cy,stroke:"#5eead4","stroke-width":"2.5"}));
+    P.text(g,cx,cy-20,label,"#facc15",11);},
+  led:(g,cx,cy,label)=>{ g.appendChild(svgEl("path",{d:`M${cx-10} ${cy-11} L${cx-10} ${cy+11} L${cx+10} ${cy} Z`,fill:"#0e2029",stroke:"#5eead4","stroke-width":"2"}));
+    g.appendChild(svgEl("line",{x1:cx+10,y1:cy-11,x2:cx+10,y2:cy+11,stroke:"#e7f6f2","stroke-width":"3"}));
+    g.appendChild(svgEl("line",{x1:cx+14,y1:cy-16,x2:cx+22,y2:cy-24,stroke:"#facc15","stroke-width":"1.5","marker-end":""}));
+    g.appendChild(svgEl("line",{x1:cx+8,y1:cy-18,x2:cx+16,y2:cy-26,stroke:"#facc15","stroke-width":"1.5"}));
+    P.text(g,cx,cy+26,label||"LED","#9fb3c8",10);},
+  acsrc:(g,cx,cy,label)=>{ g.appendChild(svgEl("circle",{cx,cy,r:18,fill:"#0e2029",stroke:"#2dd4bf","stroke-width":"1.5"}));
+    g.appendChild(svgEl("path",{d:`M${cx-11} ${cy} q5.5 -11 11 0 q5.5 11 11 0`,fill:"none",stroke:"#5eead4","stroke-width":"2"}));
+    P.text(g,cx,cy+34,label,"#facc15",11);},
+  outlet:(g,x,y)=>{ g.appendChild(svgEl("rect",{x,y,width:120,height:150,rx:16,fill:"#101826",stroke:"#2dd4bf","stroke-width":"1.5"}));
+    // upper receptacle
+    const rec=(oy)=>{ g.appendChild(svgEl("rect",{x:x+46,y:y+oy,width:8,height:20,rx:2,fill:"#0a0f1a",stroke:"#5eead4"})); // neutral (left, taller)
+      g.appendChild(svgEl("rect",{x:x+66,y:y+oy+3,width:8,height:16,rx:2,fill:"#0a0f1a",stroke:"#5eead4"})); // hot (right)
+      g.appendChild(svgEl("circle",{cx:x+60,cy:y+oy+34,r:6,fill:"#0a0f1a",stroke:"#5eead4"})); }; // ground
+    rec(16); rec(84);
+    P.text(g,x+60,y+8,"120 V DUPLEX","#5eead4",9);},
+};
+
+/* ================================================================
+   SCENES (circuits) — each provides node list + measurement methods
+   ================================================================ */
+function makeScene(cfg){
+  const base={ dcv:()=>null, acv:()=>null, res:()=>Infinity, cap:()=>0,
+    diode:()=>null, current:null, temp:null, powered:false };
+  return Object.assign(base,cfg);
+}
+const N=(id,x,y,label)=>({id,x,y,label});
+
+const SCENES = {
+  divider: makeScene({ name:"9 V Resistive Divider", powered:true,
+    desc:"A 9 V battery across two series resistors (1 kΩ + 2 kΩ). Classic DC voltage practice.",
+    nodes:[N("vp",120,70,"V+"),N("mid",120,160,"MID"),N("gnd",120,250,"GND")],
+    pot:{vp:9,mid:6,gnd:0},
+    dcv(a,b){ if(!(a in this.pot)||!(b in this.pot))return null; return this.pot[a]-this.pot[b]; },
+    current:{value:0.003, aNode:"vp", bNode:"mid", jack:"ma"},
+    draw(g){
+      P.batt(g,60,150,"9 V");
+      P.wire(g,60,122,60,70); P.wire(g,60,70,120,70);     // + rail to V+
+      P.wire(g,60,178,60,250); P.wire(g,60,250,120,250);  // - rail to GND
+      P.box(g,150,95,70,36,"R1","1 kΩ");
+      P.wire(g,120,70,185,70); P.wire(g,185,70,185,95);
+      P.wire(g,185,131,185,160); P.wire(g,120,160,185,160);
+      P.box(g,150,185,70,36,"R2","2 kΩ");
+      P.wire(g,185,160,185,185);
+      P.wire(g,185,221,185,250); P.wire(g,120,250,185,250);
+    }}),
+  resistors: makeScene({ name:"Resistor Network (de-energized)", powered:false,
+    desc:"An unpowered network of resistors. Safe to measure resistance and continuity.",
+    nodes:[N("a",70,90,"A"),N("b",250,90,"B"),N("c",250,220,"C"),N("d",70,220,"D")],
+    R:{ "a|b":1000, "b|c":4700, "a|d":0.4, "d|c":220, "a|c":Infinity },
+    res(a,b){ if(a===b)return 0; const k=[a,b].sort().join("|"); return (k in this.R)?this.R[k]:Infinity; },
+    draw(g){ P.box(g,150,66,60,40,"R","1 kΩ"); P.wire(g,70,90,150,90); P.wire(g,210,90,250,90);
+      P.box(g,220,130,60,40,"R","4.7k"); P.wire(g,250,90,250,130); P.wire(g,250,170,250,220);
+      P.box(g,120,196,60,40,"R","220 Ω"); P.wire(g,250,220,180,220); P.wire(g,120,220,70,220);
+      P.wire(g,70,90,70,220); P.text(g,44,155,"jumper","#5eead4",9); }}),
+  led: makeScene({ name:"LED + Series Resistor", powered:false,
+    desc:"An LED with a series resistor (battery removed). Practice the diode test — polarity matters.",
+    nodes:[N("an",100,150,"Anode"),N("ca",240,150,"Cathode"),N("r1",320,150,"R")],
+    diode(a,b){ if(a==="an"&&b==="ca")return 1.8; return null; },
+    res(a,b){ const k=[a,b].sort().join("|"); return ({"ca|r1":330})[k] ?? Infinity; },
+    draw(g){ P.led(g,170,150,"LED"); P.wire(g,100,150,160,150); P.wire(g,180,150,240,150);
+      P.box(g,280,130,60,40,"R","330 Ω"); P.wire(g,240,150,280,150); }}),
+  rc: makeScene({ name:"RC — Resistor & Capacitor", powered:false,
+    desc:"A resistor and an electrolytic capacitor, unpowered. Measure capacitance and resistance.",
+    nodes:[N("x",90,150,"X"),N("y",230,150,"Y"),N("z",360,150,"Z")],
+    cap(a,b){ const k=[a,b].sort().join("|"); return ({"x|y":100e-6})[k] ?? 0; },
+    res(a,b){ const k=[a,b].sort().join("|"); return ({"y|z":10000})[k] ?? Infinity; },
+    draw(g){ P.cap(g,160,150,"100 µF"); P.wire(g,90,150,144,150); P.wire(g,176,150,230,150);
+      P.box(g,290,130,60,40,"R","10 kΩ"); P.wire(g,230,150,290,150); }}),
+  ac: makeScene({ name:"24 V AC Source", powered:true,
+    desc:"A 24 V, 60 Hz AC source (like a control transformer). Practice AC voltage and frequency.",
+    nodes:[N("l1",90,150,"L1"),N("l2",300,150,"L2")],
+    acv(a,b){ if((a==="l1"&&b==="l2")||(a==="l2"&&b==="l1"))return {rms:24,freq:60}; return null; },
+    draw(g){ P.acsrc(g,160,150,"24 V∿ 60 Hz"); P.wire(g,90,150,142,150); P.wire(g,178,150,300,150); }}),
+  outlet: makeScene({ name:"120 V Duplex Receptacle", powered:true,
+    desc:"A standard 120 V outlet. Hot–Neutral ≈ 120 V, Hot–Ground ≈ 120 V, Neutral–Ground ≈ 0 V.",
+    nodes:[N("hot",250,120,"Hot"),N("neu",250,180,"Neutral"),N("gnd",250,240,"Ground")],
+    acv(a,b){ const s=[a,b].sort().join("|");
+      if(s==="hot|neu")return {rms:120,freq:60}; if(s==="gnd|hot")return {rms:120,freq:60};
+      if(s==="gnd|neu")return {rms:0.3,freq:60}; return null; },
+    draw(g){ P.outlet(g,60,80);
+      P.wire(g,180,116,250,120); P.wire(g,180,150,250,180); P.wire(g,144,150,250,240);
+      P.text(g,250,108,"","#5eead4"); }}),
+  temp: makeScene({ name:"Thermocouple Reading", powered:false,
+    desc:"A K-type thermocouple touching a warm surface. Set the dial to temperature and read.",
+    nodes:[N("tc",240,150,"Probe tip")],
+    temp:{value:72},
+    draw(g){ P.box(g,60,120,120,60,"Warm plate","72 °C"); P.wire(g,180,150,240,150);
+      g.appendChild(svgEl("circle",{cx:240,cy:150,r:6,fill:"#f43f5e"})); }}),
+  ground: makeScene({ name:"Equipment Grounding Check", powered:false,
+    desc:"A metal enclosure, de-energized for the bond test. Enclosure-to-ground bond should read near 0 Ω.",
+    nodes:[N("encl",120,110,"Enclosure"),N("gbar",120,240,"Ground bar"),N("hot",300,110,"Hot")],
+    res(a,b){ const s=[a,b].sort().join("|"); if(s==="encl|gbar")return 0.4; return Infinity; },
+    acv(a,b){ const s=[a,b].sort().join("|"); if(s==="gbar|hot"||s==="encl|hot")return {rms:120,freq:60}; return null; },
+    draw(g){ P.box(g,60,80,120,60,"Metal enclosure",""); P.wire(g,120,140,120,240);
+      P.text(g,120,255,"↯ ground bar","#5eead4",10);
+      P.box(g,260,90,80,40,"Hot","120 V"); }}),
+};
+
+/* ================================================================
+   READINGS + FORMATTING
+   ================================================================ */
+const R = {
+  V:v=>{const a=Math.abs(v); if(a<1)return{num:(v*1000).toFixed(1),unit:"mV"}; return{num:v.toFixed(a<10?3:a<100?2:1),unit:"V"};},
+  Ohm:r=>{ if(!isFinite(r))return{num:"0L",unit:"Ω",ol:true}; if(r<1000)return{num:r.toFixed(1),unit:"Ω"}; if(r<1e6)return{num:(r/1e3).toFixed(2),unit:"kΩ"}; return{num:(r/1e6).toFixed(2),unit:"MΩ"};},
+  Cap:c=>{ if(c<=0)return{num:"0L",unit:"nF",ol:true}; if(c>=1e-6)return{num:(c*1e6).toFixed(1),unit:"µF"}; if(c>=1e-9)return{num:(c*1e9).toFixed(0),unit:"nF"}; return{num:(c*1e12).toFixed(0),unit:"pF"};},
+  A:a=>{const x=Math.abs(a); if(x>=1)return{num:a.toFixed(3),unit:"A"}; return{num:(a*1000).toFixed(1),unit:"mA"};},
+  Hz:f=>{ if(f>=1000)return{num:(f/1000).toFixed(3),unit:"kHz"}; return{num:f.toFixed(1),unit:"Hz"};},
+  T:t=>({num:t.toFixed(1),unit:"°C"}),
+  blank:{num:"----",unit:""},
+};
+function computeReading(){
+  const sc=SCENES[state.sceneId]; if(!sc) return {r:R.blank};
+  const f=state.func, red=state.probes.red, black=state.probes.black, jack=state.redJack;
+  const need2 = !["temp"].includes(f);
+  if(need2 && (!red||!black)) return {r:R.blank};
+  if(f==="dcv"){ const v=sc.dcv(red,black); return {r: v==null? {num:"0.00",unit:"V"} : R.V(v)}; }
+  if(f==="acv"){ const a=sc.acv(red,black); return {r: a? R.V(a.rms) : {num:"0.0",unit:"V"}}; }
+  if(f==="freq"){ const a=sc.acv(red,black); return {r: a? R.Hz(a.freq) : {num:"0.0",unit:"Hz"}}; }
+  if(f==="res"){ if(sc.powered) return {r:{num:"----",unit:"Ω"}, warn:"Circuit is live — never measure resistance on an energized circuit."}; return {r:R.Ohm(sc.res(red,black))}; }
+  if(f==="cont"){ if(sc.powered) return {r:{num:"----",unit:"Ω"}, warn:"De-energize first — continuity is an unpowered test."}; const r=sc.res(red,black); return {r:R.Ohm(r), beep:r<40}; }
+  if(f==="diode"){ const vf=sc.diode(red,black); return {r: vf!=null? R.V(vf) : {num:"0L",unit:"V",ol:true}}; }
+  if(f==="cap"){ if(sc.powered) return {r:{num:"----",unit:"F"}, warn:"Discharge & de-energize before measuring capacitance."}; return {r:R.Cap(sc.cap(red,black))}; }
+  if(f==="temp"){ return sc.temp? {r:R.T(sc.temp.value)} : {r:{num:"----",unit:"°C"}}; }
+  if(f==="dca"){
+    if(jack==="vohm") return {r:{num:"----",unit:"A"}, warn:"Move the red lead to the A jack to measure current."};
+    if(sc.current){ const c=sc.current; const m=(red===c.aNode&&black===c.bNode)||(red===c.bNode&&black===c.aNode);
+      return {r: m? R.A(c.value) : {num:"0.00",unit:"A"}}; }
+    return {r:{num:"0.00",unit:"A"}};
+  }
+  return {r:R.blank};
+}
+
+/* ---------- optional continuity beep ---------- */
+let _ac=null,_lastBeep=0;
+function beep(){ try{ _ac=_ac||new (window.AudioContext||window.webkitAudioContext)();
+  const now=performance.now(); if(now-_lastBeep<300)return; _lastBeep=now;
+  const o=_ac.createOscillator(),g=_ac.createGain(); o.frequency.value=2400; o.connect(g);g.connect(_ac.destination);
+  g.gain.setValueAtTime(.08,_ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001,_ac.currentTime+.12);
+  o.start(); o.stop(_ac.currentTime+.13);}catch(e){} }
+
+/* ================================================================
+   BENCH SCREEN
+   ================================================================ */
+const bench={};   // holds live refs
+function renderBench(app){
+  const meter=METERS[state.meterId];
+  if(!meter.funcs.includes(state.func)) state.func=meter.funcs[0];
+  if(!state.sceneId) state.sceneId = defaultSceneFor(meter);
+
+  const scr=el("div","screen bench");
+  // head
+  const head=el("div","bench-head");
+  const back=el("button","btn ghost","‹ Meters"); back.onclick=()=>{state.mmScreen="select";route();};
+  head.appendChild(back);
+  const ttl=el("div","bh-title"); ttl.innerHTML=`<h2>${meter.name}</h2><span>${meter.type}</span>`;
+  head.appendChild(ttl);
+  // scene picker
+  const pick=el("select","scene-pick");
+  sceneListFor(meter).forEach(id=>{const o=el("option");o.value=id;o.textContent=SCENES[id].name;if(id===state.sceneId)o.selected=true;pick.appendChild(o);});
+  pick.onchange=()=>{ state.sceneId=pick.value; state.lessonId=null; state.phase="idle"; state.probes={red:null,black:null}; route(); };
+  const pickWrap=el("label","pick-wrap","<span>Circuit</span>"); pickWrap.appendChild(pick);
+  head.appendChild(pickWrap);
+  scr.appendChild(head);
+
+  const grid=el("div","bench-grid");
+  grid.appendChild(renderLessonPanel(meter));
+  grid.appendChild(renderStage(meter));
+  scr.appendChild(grid);
+  app.appendChild(scr);
+
+  updateReading();
+}
+function defaultSceneFor(m){ return sceneListFor(m)[0]; }
+function sceneListFor(m){
+  // scenes whose measurements the meter can perform
+  const all=Object.keys(SCENES);
+  return all.filter(id=>{
+    if(id==="temp") return m.funcs.includes("temp");
+    if(id==="ac"||id==="outlet") return m.funcs.includes("acv");
+    if(id==="led") return m.funcs.includes("diode");
+    if(id==="rc") return m.funcs.includes("cap")||m.funcs.includes("res");
+    return true;
+  });
+}
+
+/* ---------- stage: meter panel + scene svg ---------- */
+function renderStage(meter){
+  const stage=el("div","stage");
+  stage.appendChild(renderMeterPanel(meter));
+  stage.appendChild(renderSceneSvg());
+  return stage;
+}
+
+/* ---------- meter panel: LCD + rotary dial + jacks ---------- */
+function renderMeterPanel(meter){
+  const wrap=el("div","meter-panel");
+  // LCD
+  const lcd=el("div","lcd");
+  const top=el("div","lcd-top");
+  bench.lcdFunc=el("span","lcd-func",""); bench.lcdBeep=el("span","lcd-beep","•))");
+  top.appendChild(bench.lcdFunc); top.appendChild(bench.lcdBeep); lcd.appendChild(top);
+  const read=el("div","lcd-read");
+  bench.lcdNum=el("span","lcd-num","----"); bench.lcdUnit=el("span","lcd-unit","");
+  read.appendChild(bench.lcdNum); read.appendChild(bench.lcdUnit); lcd.appendChild(read);
+  wrap.appendChild(lcd);
+
+  // dial
+  const n=meter.funcs.length, cx=120,cy=120,r=76;
+  const svg=svgEl("svg",{viewBox:"0 0 240 240",class:"dial"});
+  svg.appendChild(svgEl("circle",{cx,cy,r:r+26,fill:"#0c1a22",stroke:"#213a44","stroke-width":"2"}));
+  svg.appendChild(svgEl("circle",{cx,cy,r:34,fill:"#0e2029",stroke:"#2dd4bf","stroke-width":"2"}));
+  const pointer=svgEl("line",{x1:cx,y1:cy,x2:cx,y2:cy-30,stroke:"#facc15","stroke-width":"5","stroke-linecap":"round"});
+  svg.appendChild(pointer); bench.pointer=pointer;
+  meter.funcs.forEach((fk,i)=>{
+    const ang=(-90+i*360/n)*Math.PI/180, x=cx+Math.cos(ang)*r, y=cy+Math.sin(ang)*r;
+    const g=svgEl("g",{class:"dialfn"+(fk===state.func?" on":""),"data-f":fk}); g.style.cursor="pointer";
+    g.appendChild(svgEl("circle",{cx:x,cy:y,r:16,fill:fk===state.func?"#134e4a":"#0e2029",stroke:fk===state.func?"#5eead4":"#25505a","stroke-width":"1.5"}));
+    const t=svgEl("text",{x,y:y+4,fill:fk===state.func?"#7dffca":"#8bb0ba","font-family":"'JetBrains Mono',monospace","font-size":"11","text-anchor":"middle"}); t.textContent=FUNCS[fk].sym; g.appendChild(t);
+    const lab=svgEl("text",{x,y:y+ (Math.sin(ang)>0?30:-24),fill:"#6b8b95","font-size":"8","text-anchor":"middle","font-family":"Inter,sans-serif"}); lab.textContent=FUNCS[fk].label.split(" ")[0]; g.appendChild(lab);
+    g.addEventListener("click",()=>{ state.func=fk;
+      // auto-set jack for convenience but keep current lesson checks meaningful
+      if(FUNCS[fk].jack!=="10a") state.redJack="vohm";
+      refreshDial(meter); refreshJacks(); updateReading(); });
+    svg.appendChild(g);
+  });
+  wrap.appendChild(svg);
+  setPointer();
+
+  // jacks
+  const jacks=el("div","jacks");
+  const defs=[["10a","10A"],["ma","mAµA"],["com","COM"],["vohm","VΩ→⊣⊢°"]];
+  bench.jackEls={};
+  defs.forEach(([jk,lb])=>{
+    const j=el("div","jack"+(jk==="com"?" com":"")); j.dataset.j=jk;
+    const hole=el("div","jack-hole"); const plug=el("div","plug"); hole.appendChild(plug);
+    j.appendChild(hole); j.appendChild(el("span","jack-lb",lb));
+    if(jk!=="com") j.addEventListener("click",()=>{ state.redJack=jk==="vohm"?"vohm":jk; refreshJacks(); updateReading(); });
+    bench.jackEls[jk]=j; jacks.appendChild(j);
+  });
+  wrap.appendChild(jacks);
+  const warn=el("div","warn"); bench.warnEl=warn; wrap.appendChild(warn);
+  refreshJacks();
+  return wrap;
+}
+function refreshDial(meter){
+  $$(".dialfn").forEach(g=>{ const on=g.dataset.f===state.func; g.classList.toggle("on",on);
+    g.querySelector("circle").setAttribute("fill",on?"#134e4a":"#0e2029");
+    g.querySelector("circle").setAttribute("stroke",on?"#5eead4":"#25505a");
+    g.querySelector("text").setAttribute("fill",on?"#7dffca":"#8bb0ba"); });
+  setPointer();
+}
+function setPointer(){
+  const meter=METERS[state.meterId], n=meter.funcs.length, i=meter.funcs.indexOf(state.func);
+  const ang=-90+i*360/n; bench.pointer.setAttribute("transform",`rotate(${ang+90} 120 120)`);
+}
+function refreshJacks(){
+  const com=bench.jackEls.com; com.querySelector(".plug").className="plug black";
+  ["10a","ma","vohm"].forEach(jk=>{ const p=bench.jackEls[jk].querySelector(".plug");
+    p.className="plug"+(state.redJack===jk?" red":""); });
+}
+
+/* ---------- scene svg with node targets + draggable probes ---------- */
+function renderSceneSvg(){
+  const sc=SCENES[state.sceneId];
+  const wrap=el("div","scene-wrap");
+  const desc=el("div","scene-desc",`<b>${sc.name}</b> — ${sc.desc}`); wrap.appendChild(desc);
+  const svg=svgEl("svg",{viewBox:"0 0 440 360",class:"benchsvg"}); bench.svg=svg;
+  const scg=svgEl("g",{}); sc.draw(scg); svg.appendChild(scg);
+  // node targets
+  bench.nodePts=sc.nodes;
+  sc.nodes.forEach(nd=>{
+    svg.appendChild(svgEl("circle",{cx:nd.x,cy:nd.y,r:11,fill:"rgba(45,212,191,.12)",stroke:"#2dd4bf","stroke-width":"1.5",class:"node"}));
+    svg.appendChild(svgEl("circle",{cx:nd.x,cy:nd.y,r:3.5,fill:"#5eead4"}));
+    const t=svgEl("text",{x:nd.x,y:nd.y-16,fill:"#cfe9e2","font-size":"11","text-anchor":"middle","font-family":"'JetBrains Mono',monospace"}); t.textContent=nd.label; svg.appendChild(t);
+  });
+  // probes
+  bench.probeEls={};
+  makeProbe(svg,"black",{ax:24,ay:352,tx:70,ty:330});
+  makeProbe(svg,"red",{ax:416,ay:352,tx:370,ty:330});
+  wrap.appendChild(svg);
+  const hint=el("div","probe-hint","Drag the <b class='k'>black</b> (COM) and <b class='r'>red</b> probe tips onto the test points.");
+  wrap.appendChild(hint);
+  return wrap;
+}
+function makeProbe(svg,color,pos){
+  const g=svgEl("g",{class:"probe "+color});
+  const lead=svgEl("path",{d:"",fill:"none",stroke:color==="red"?"#f43f5e":"#e5e7eb","stroke-width":"3","stroke-linecap":"round",opacity:".85"});
+  const glow=svgEl("circle",{cx:pos.tx,cy:pos.ty,r:15,fill:"none",stroke:"none","stroke-width":"3"});
+  const tip=svgEl("circle",{cx:pos.tx,cy:pos.ty,r:8,fill:color==="red"?"#f43f5e":"#cbd5e1",stroke:"#0a0f1a","stroke-width":"2",class:"tip"});
+  tip.style.cursor="grab";
+  g.appendChild(lead); g.appendChild(glow); g.appendChild(tip); svg.appendChild(g);
+  bench.probeEls[color]={g,lead,glow,tip,ax:pos.ax,ay:pos.ay,x:pos.tx,y:pos.ty};
+  drawLead(color);
+  tip.addEventListener("pointerdown",e=>startDrag(e,color));
+}
+function drawLead(color){ const p=bench.probeEls[color];
+  p.lead.setAttribute("d",`M${p.ax} ${p.ay} Q ${(p.ax+p.x)/2} ${p.y+30} ${p.x} ${p.y}`); }
+function setProbePos(color,x,y){ const p=bench.probeEls[color];
+  x=Math.max(8,Math.min(432,x)); y=Math.max(8,Math.min(352,y));
+  p.x=x;p.y=y; p.tip.setAttribute("cx",x);p.tip.setAttribute("cy",y);
+  p.glow.setAttribute("cx",x);p.glow.setAttribute("cy",y); drawLead(color); }
+function svgPt(e){ const pt=bench.svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
+  const m=bench.svg.getScreenCTM(); return pt.matrixTransform(m.inverse()); }
+let _drag=null,_mv=null,_up=null;
+function startDrag(e,color){ e.preventDefault(); _drag=color; bench.probeEls[color].tip.style.cursor="grabbing";
+  clearGlow();
+  _mv=ev=>{ const p=svgPt(ev); setProbePos(color,p.x,p.y); };
+  _up=ev=>{ const p=svgPt(ev); let best=null,bd=1e9;
+    bench.nodePts.forEach(nd=>{const d=Math.hypot(nd.x-p.x,nd.y-p.y); if(d<bd){bd=d;best=nd;}});
+    if(best&&bd<26){ setProbePos(color,best.x,best.y); state.probes[color]=best.id; }
+    else { state.probes[color]=null; }
+    bench.probeEls[color].tip.style.cursor="grab";
+    window.removeEventListener("pointermove",_mv); window.removeEventListener("pointerup",_up); _drag=null;
+    updateReading(); };
+  window.addEventListener("pointermove",_mv); window.addEventListener("pointerup",_up);
+}
+function setGlow(kind){ ["red","black"].forEach(c=>{ const gl=bench.probeEls[c].glow;
+  if(kind==="ok"){gl.setAttribute("stroke","#22c55e");gl.style.filter="drop-shadow(0 0 6px #22c55e)";}
+  else if(kind==="bad"){gl.setAttribute("stroke","#ef4444");gl.style.filter="drop-shadow(0 0 6px #ef4444)";}
+  else {gl.setAttribute("stroke","none");gl.style.filter="none";} }); }
+function clearGlow(){ setGlow("none"); }
+
+/* ---------- live LCD update ---------- */
+function updateReading(){
+  if(!bench.lcdNum) return;
+  const out=computeReading(), r=out.r;
+  bench.lcdNum.textContent=r.num; bench.lcdUnit.textContent=r.unit;
+  bench.lcdNum.classList.toggle("ol",!!r.ol);
+  let fl=FUNCS[state.func].label;
+  if(state.func==="dca") fl+= state.redJack==="10a"?" · 10A":state.redJack==="ma"?" · mA":"";
+  bench.lcdFunc.textContent=fl;
+  const beeping = out.beep;
+  bench.lcdBeep.classList.toggle("on",!!beeping);
+  if(beeping) beep();
+  bench.warnEl.textContent=out.warn||""; bench.warnEl.classList.toggle("show",!!out.warn);
+}
+
+/* ================================================================
+   LESSONS  (defined once; filtered per meter by function/scene)
+   ================================================================ */
+const LESSONS = [
+  { id:"dcv-supply", scene:"divider", func:"dcv", title:"DC Voltage — supply rail",
+    teach:"Set the dial to <b>DC Voltage (V⎓)</b>, red lead in the <b>VΩ</b> jack, black in <b>COM</b>. To read a source, put the probes <i>across</i> it — red on the higher potential. Measure the full 9 V rail (V+ to GND).",
+    demo:{red:"vp",black:"gnd"}, check:{func:"dcv",redJack:"vohm",red:"vp",black:"gnd",loose:true} },
+  { id:"dcv-r2", scene:"divider", func:"dcv", title:"DC Voltage — across a resistor",
+    teach:"Voltage divides across series resistors. Measure the drop across R2 by placing the probes from <b>MID</b> to <b>GND</b>. With 1 kΩ and 2 kΩ from 9 V, expect about 6 V.",
+    demo:{red:"mid",black:"gnd"}, check:{func:"dcv",redJack:"vohm",red:"mid",black:"gnd",loose:true} },
+  { id:"acv-24", scene:"ac", func:"acv", title:"AC Voltage",
+    teach:"Turn the dial to <b>AC Voltage (V∿)</b>. AC has no polarity, so either probe on either terminal is fine. Measure across the 24 V source (L1–L2). A true-RMS meter reads the RMS value.",
+    demo:{red:"l1",black:"l2"}, check:{func:"acv",redJack:"vohm",red:"l1",black:"l2",loose:true} },
+  { id:"freq-60", scene:"ac", func:"freq", title:"Frequency",
+    teach:"Select <b>Frequency (Hz)</b> and measure across the same AC source. Line-derived power in North America is 60 Hz.",
+    demo:{red:"l1",black:"l2"}, check:{func:"freq",redJack:"vohm",red:"l1",black:"l2",loose:true} },
+  { id:"res-1k", scene:"resistors", func:"res", title:"Resistance",
+    teach:"Switch to <b>Resistance (Ω)</b>. Always measure resistance with the circuit <b>de-energized</b>. Place the probes across the 1 kΩ resistor (A–B).",
+    demo:{red:"a",black:"b"}, check:{func:"res",redJack:"vohm",red:"a",black:"b",loose:true} },
+  { id:"cont-jumper", scene:"resistors", func:"cont", title:"Continuity",
+    teach:"<b>Continuity (•))</b> beeps when resistance is near zero — perfect for checking wires, fuses, and connections. Test the jumper between A and D; it should beep and read ~0 Ω.",
+    demo:{red:"a",black:"d"}, check:{func:"cont",redJack:"vohm",red:"a",black:"d",loose:true} },
+  { id:"diode-led", scene:"led", func:"diode", title:"Diode Test",
+    teach:"<b>Diode test (▷|)</b> pushes a small current and shows the forward voltage. <b>Polarity matters:</b> red on the anode, black on the cathode reads the forward drop (~1.8 V for this LED). Reverse the leads and you'll get OL.",
+    demo:{red:"an",black:"ca"}, check:{func:"diode",redJack:"vohm",red:"an",black:"ca",loose:false} },
+  { id:"cap-100u", scene:"rc", func:"cap", title:"Capacitance",
+    teach:"Choose <b>Capacitance (⊣⊢)</b>. Discharge the cap first, then place the probes across it (X–Y). Expect ~100 µF.",
+    demo:{red:"x",black:"y"}, check:{func:"cap",redJack:"vohm",red:"x",black:"y",loose:true} },
+  { id:"dca-3ma", scene:"divider", func:"dca", title:"DC Current",
+    teach:"Current is measured <b>in series</b> — the meter becomes part of the circuit. Move the red lead to the <b>mAµA</b> jack, set the dial to <b>DC Current (A⎓)</b>, then break the circuit and insert the meter (here, across the R1 branch, V+ to MID). Expect ~3 mA. <i>Never</i> put a current-mode meter across a voltage source.",
+    demo:{red:"vp",black:"mid",redJack:"ma"}, check:{func:"dca",redJack:"ma",red:"vp",black:"mid",loose:true} },
+  { id:"temp-72", scene:"temp", func:"temp", title:"Temperature",
+    teach:"Plug in the K-type thermocouple and set the dial to <b>Temperature (°)</b>. The meter reads the junction temperature — here about 72 °C on the warm plate.",
+    demo:{red:"tc",black:"tc",redJack:"vohm"}, check:{func:"temp",redJack:"vohm",red:null,black:null,loose:true,noProbes:true} },
+  { id:"outlet-hn", scene:"outlet", func:"acv", title:"Outlet — Hot to Neutral",
+    teach:"Field basics: on a 120 V receptacle, <b>Hot–Neutral</b> should read ~120 V. Set AC Voltage and probe the small (hot) slot and the larger (neutral) slot.",
+    demo:{red:"hot",black:"neu"}, check:{func:"acv",redJack:"vohm",red:"hot",black:"neu",loose:true} },
+  { id:"outlet-hg", scene:"outlet", func:"acv", title:"Outlet — Hot to Ground",
+    teach:"<b>Hot–Ground</b> should also read ~120 V on a correctly wired outlet. Probe the hot slot and the round ground pin. If this reads low or zero, the ground is suspect.",
+    demo:{red:"hot",black:"gnd"}, check:{func:"acv",redJack:"vohm",red:"hot",black:"gnd",loose:true} },
+  { id:"outlet-ng", scene:"outlet", func:"acv", title:"Outlet — Neutral to Ground",
+    teach:"<b>Neutral–Ground</b> should read near <b>0 V</b> (a volt or two at most from normal load). A large neutral-to-ground voltage signals wiring or load problems.",
+    demo:{red:"neu",black:"gnd"}, check:{func:"acv",redJack:"vohm",red:"neu",black:"gnd",loose:true} },
+  { id:"ground-bond", scene:"ground", func:"res", title:"Grounding — bond check",
+    teach:"A proper equipment ground gives fault current a low-impedance path home so a breaker trips fast. With the circuit <b>de-energized</b>, verify the bond from the metal enclosure to the ground bar reads near <b>0 Ω</b> (here ~0.4 Ω). Grounding = tying to earth; <i>bonding</i> = tying metal parts together so they can't sit at different potentials.",
+    demo:{red:"encl",black:"gbar"}, check:{func:"res",redJack:"vohm",red:"encl",black:"gbar",loose:true} },
+];
+function lessonsFor(meter){
+  return LESSONS.filter(l=> meter.funcs.includes(l.func) && sceneListFor(meter).includes(l.scene));
+}
+function nodeLabel(sceneId,id){ const nd=SCENES[sceneId].nodes.find(n=>n.id===id); return nd?nd.label:id; }
+function sameSet(a,b){ return (a[0]===b[0]&&a[1]===b[1])||(a[0]===b[1]&&a[1]===b[0]); }
+
+/* ---------- lesson panel ---------- */
+function renderLessonPanel(meter){
+  const aside=el("aside","lessons");
+  aside.appendChild(el("h3","lessons-h",`Lessons`));
+  const list=el("div","lesson-list");
+  lessonsFor(meter).forEach(l=>{
+    const b=el("button","lesson-item"+(state.lessonId===l.id?" sel":"")+(state.done.has(l.id)?" done":""));
+    b.dataset.lesson=l.id;
+    b.innerHTML=`<span class="li-check">${state.done.has(l.id)?"✓":""}</span><span class="li-title">${l.title}</span><span class="li-fn">${FUNCS[l.func].sym}</span>`;
+    b.onclick=()=>selectLesson(l.id);
+    list.appendChild(b);
+  });
+  aside.appendChild(list);
+  const active=el("div","lesson-active"); bench.activeBox=active; aside.appendChild(active);
+  renderActiveLesson(meter);
+  return aside;
+}
+function selectLesson(id){
+  const l=LESSONS.find(x=>x.id===id);
+  state.lessonId=id; state.sceneId=l.scene; state.phase="teach";
+  state.probes={red:null,black:null};
+  route();
+}
+function renderActiveLesson(meter){
+  const box=bench.activeBox; if(!box) return; box.innerHTML="";
+  if(!state.lessonId){ box.innerHTML=`<p class="free">Pick a lesson above — or free-practice: turn the dial, choose a jack, and drag the probes onto the circuit to take live readings.</p>`; return; }
+  const l=LESSONS.find(x=>x.id===state.lessonId);
+  box.appendChild(el("div","la-title",l.title));
+  box.appendChild(el("div","la-teach",l.teach));
+  const ctr=el("div","la-controls");
+  const demoBtn=el("button","btn small","▷ Show me");
+  const tryBtn=el("button","btn small ghost","My turn");
+  const checkBtn=el("button","btn small go","Check ✓");
+  ctr.appendChild(demoBtn); ctr.appendChild(tryBtn); ctr.appendChild(checkBtn); box.appendChild(ctr);
+  const fb=el("div","la-feedback"); box.appendChild(fb);
+
+  demoBtn.onclick=()=>applyDemo(l,meter,fb);
+  tryBtn.onclick=()=>{ resetProbes(); state.redJack="vohm"; state.func=meter.funcs[0]; refreshDial(meter); refreshJacks(); clearGlow(); updateReading();
+    fb.className="la-feedback"; fb.innerHTML="Your turn — set the dial, pick the jack, and place the probes. Then hit <b>Check</b>."; };
+  checkBtn.onclick=()=>checkLesson(l,meter,fb);
+}
+function applyDemo(l,meter,fb){
+  state.func=l.func; state.redJack=l.demo.redJack||FUNCS[l.func].jack||"vohm";
+  refreshDial(meter); refreshJacks();
+  const scn=SCENES[l.scene];
+  if(!l.check.noProbes){
+    const rn=scn.nodes.find(n=>n.id===l.demo.red), bn=scn.nodes.find(n=>n.id===l.demo.black);
+    if(rn){ setProbePos("red",rn.x,rn.y); state.probes.red=rn.id; }
+    if(bn){ setProbePos("black",bn.x,bn.y); state.probes.black=bn.id; }
+  }
+  setGlow("none");
+  updateReading();
+  fb.className="la-feedback show info";
+  fb.innerHTML=`Watch the setup and the reading on the display. When you're ready, hit <b>My turn</b> and do it yourself.`;
+}
+function resetProbes(){ setProbePos("black",70,330); setProbePos("red",370,330); state.probes={red:null,black:null}; }
+function checkLesson(l,meter,fb){
+  const c=l.check, errs=[];
+  if(state.func!==c.func) errs.push(`turn the dial to <b>${FUNCS[c.func].label}</b>`);
+  if(c.redJack && state.redJack!==c.redJack){
+    const jn=c.redJack==="10a"?"10A":c.redJack==="ma"?"mAµA":"VΩ";
+    errs.push(`move the red lead to the <b>${jn}</b> jack`);
+  }
+  if(!c.noProbes){
+    const got=[state.probes.red,state.probes.black], want=[c.red,c.black];
+    const ok = c.loose? sameSet(want,got) : (state.probes.red===c.red&&state.probes.black===c.black);
+    if(!ok){
+      if(c.loose) errs.push(`place the probes on <b>${nodeLabel(l.scene,c.red)}</b> and <b>${nodeLabel(l.scene,c.black)}</b>`);
+      else errs.push(`red on <b>${nodeLabel(l.scene,c.red)}</b>, black on <b>${nodeLabel(l.scene,c.black)}</b> (polarity matters)`);
+    }
+  }
+  if(errs.length===0){
+    setGlow("ok"); updateReading();
+    const rd=computeReading().r;
+    fb.className="la-feedback show ok";
+    fb.innerHTML=`<b>Correct.</b> The meter reads <b>${rd.num} ${rd.unit}</b>. Nicely done.`;
+    if(!state.done.has(l.id)){ state.done.add(l.id); saveProgress(); }
+    // update list checkmark
+    const li=$(`.lesson-item[data-lesson="${l.id}"]`); if(li){li.classList.add("done"); li.querySelector(".li-check").textContent="✓";}
+    // next button
+    const list=lessonsFor(meter), idx=list.findIndex(x=>x.id===l.id);
+    if(idx<list.length-1){ const nb=el("button","btn small go","Next lesson ›"); nb.style.marginTop="10px";
+      nb.onclick=()=>selectLesson(list[idx+1].id); fb.appendChild(nb); }
+    else fb.appendChild(el("div","alldone","You've finished this meter's lessons. Try a different meter or circuit."));
+  } else {
+    setGlow("bad"); updateReading();
+    fb.className="la-feedback show bad";
+    fb.innerHTML=`<b>Not quite.</b> Try this: `+ errs.join("; ")+".";
+  }
+}
+
+/* ================================================================
+   OSCILLOSCOPE LAB
+   ================================================================ */
+const TAU=Math.PI*2;
+const SIGS={
+  dc:{name:"DC Level",amp:3,freq:null,v:(t,s)=>s.amp},
+  sine:{name:"Sine",amp:3,freq:1000,v:(t,s)=>s.amp*Math.sin(TAU*s.freq*t)},
+  square:{name:"Square",amp:3,freq:1000,v:(t,s)=>s.amp*(Math.sin(TAU*s.freq*t)>=0?1:-1)},
+  triangle:{name:"Triangle",amp:3,freq:1000,v:(t,s)=>s.amp*(2/Math.PI)*Math.asin(Math.sin(TAU*s.freq*t))},
+  saw:{name:"Sawtooth",amp:3,freq:1000,v:(t,s)=>{const p=t*s.freq; return s.amp*2*(p-Math.floor(p+0.5));}},
+  pwm:{name:"PWM",amp:3,freq:1000,v:(t,s,sc)=>{const p=(t*s.freq)%1; return p<(sc.duty)?s.amp:0;}},
+  mains:{name:"60 Hz Mains",amp:170,freq:60,v:(t,s)=>s.amp*Math.sin(TAU*s.freq*t)},
+  ripple:{name:"Rectified Ripple",amp:8,freq:60,v:(t,s)=>s.amp*Math.abs(Math.sin(TAU*s.freq*t))},
+  noise:{name:"Noise",amp:2,freq:null,v:(t,s)=>s.amp*(Math.random()*2-1)},
+};
+const VDIVS=[0.05,0.1,0.2,0.5,1,2,5,10,20,50,100];
+const TDIVS=[0.00005,0.0001,0.0002,0.0005,0.001,0.002,0.005,0.01,0.02,0.05];
+const scope={ sig:"sine", vdiv:2, tdiv:0.001, duty:0.25, running:true, beam:0, raf:0, lesson:null, idKey:null };
+const SCOPE_LESSONS=[
+  { id:"sc-amp", sig:"sine", title:"Read amplitude",
+    goal:"Set <b>V/div</b> so the sine fills roughly <b>4–6 divisions</b> tall — clearly visible but not clipping off-screen.",
+    check:(m,sc)=>{const d=m.vpp/sc.vdiv; return d>=3&&d<=6.5;},
+    ok:m=>`Good scaling — peak-to-peak reads about <b>${m.vpp.toFixed(1)} V</b>. Vpp = (divisions tall) × (V/div).` },
+  { id:"sc-time", sig:"sine", title:"Period & frequency",
+    goal:"Set <b>Time/div</b> so <b>1–3 full cycles</b> fill the 10-division-wide screen.",
+    check:(m,sc)=>{const cyc=(10*sc.tdiv)*m.freq; return cyc>=1&&cyc<=3.5;},
+    ok:m=>`Period ≈ <b>${fmtTime(m.period)}</b> per cycle → frequency = 1/period ≈ <b>${m.freq} Hz</b>.` },
+  { id:"sc-id", sig:"?", title:"Identify the waveform", choice:["sine","square","triangle","saw"] },
+  { id:"sc-duty", sig:"pwm", title:"Measure duty cycle", dutyChoice:[0.1,0.25,0.5,0.75] },
+];
+function fmtTime(s){ if(s==null)return "—"; if(s>=1)return s.toFixed(2)+" s"; if(s>=1e-3)return (s*1e3).toFixed(2)+" ms"; return (s*1e6).toFixed(1)+" µs"; }
+function fmtVdiv(v){ return v>=1? v+" V" : (v*1000)+" mV"; }
+function stepIn(arr,cur,dir){ let i=arr.indexOf(cur); i=Math.max(0,Math.min(arr.length-1,i+dir)); return arr[i]; }
+function measure(){
+  const s=SIGS[scope.sig]; const N=2400; const T = s.freq? 3/s.freq : 10*scope.tdiv;
+  let mn=1e9,mx=-1e9,ss=0;
+  for(let i=0;i<N;i++){ const t=T*i/N, v=s.v(t,s,scope); if(v<mn)mn=v; if(v>mx)mx=v; ss+=v*v; }
+  return { vpp:mx-mn, vrms:Math.sqrt(ss/N), freq:s.freq, period:s.freq?1/s.freq:null,
+    duty: scope.sig==="pwm"? scope.duty : null };
+}
+function renderScope(app){
+  cancelAnimationFrame(scope.raf);
+  const scr=el("div","screen scope");
+  scr.appendChild(el("div","eyebrow","Oscilloscope Lab"));
+  scr.appendChild(el("h1","big2","Read the waveform"));
+  scr.appendChild(el("p","lede","Pick a signal, dial in <b>V/div</b> and <b>Time/div</b> until the trace is readable, and watch the live measurements. Then work the lessons on the right."));
+
+  const grid=el("div","scope-grid");
+  // ---- left: scope + controls ----
+  const left=el("div","scope-left");
+  const screenWrap=el("div","scope-screen");
+  const canvas=el("canvas","scope-canvas"); screenWrap.appendChild(canvas); left.appendChild(screenWrap);
+
+  const ctr=el("div","scope-controls");
+  const mk=(label,minus,plus,valId)=>{ const b=el("div","ctrl");
+    b.appendChild(el("span","ctrl-lb",label));
+    const row=el("div","ctrl-row");
+    const m=el("button","btn tiny","–"), val=el("span","ctrl-val"), p=el("button","btn tiny","+");
+    m.onclick=minus; p.onclick=plus; row.appendChild(m); row.appendChild(val); row.appendChild(p);
+    b.appendChild(row); bench["sc_"+valId]=val; return b; };
+  ctr.appendChild(mk("V / div", ()=>{scope.vdiv=stepIn(VDIVS,scope.vdiv,-1);syncScope();},()=>{scope.vdiv=stepIn(VDIVS,scope.vdiv,1);syncScope();},"vdiv"));
+  ctr.appendChild(mk("Time / div", ()=>{scope.tdiv=stepIn(TDIVS,scope.tdiv,-1);syncScope();},()=>{scope.tdiv=stepIn(TDIVS,scope.tdiv,1);syncScope();},"tdiv"));
+  const runB=el("button","btn small ghost",scope.running?"⏸ Stop":"▶ Run");
+  runB.onclick=()=>{ scope.running=!scope.running; runB.textContent=scope.running?"⏸ Stop":"▶ Run"; if(scope.running)loop(); };
+  ctr.appendChild(runB);
+  left.appendChild(ctr);
+
+  // signal selector
+  const sigRow=el("div","sig-row");
+  sigRow.appendChild(el("span","sig-lb","Signal"));
+  const sel=el("select","sig-sel");
+  Object.keys(SIGS).forEach(k=>{const o=el("option");o.value=k;o.textContent=SIGS[k].name;if(k===scope.sig)o.selected=true;sel.appendChild(o);});
+  sel.onchange=()=>{ scope.sig=sel.value; scope.lesson=null; renderScopeLessons(lessonsCol); syncScope(); };
+  bench.sc_sel=sel; sigRow.appendChild(sel);
+  const dutyWrap=el("label","duty-wrap","<span>Duty</span>");
+  const duty=el("input"); duty.type="range"; duty.min="5"; duty.max="95"; duty.value=String(scope.duty*100);
+  duty.oninput=()=>{ scope.duty=(+duty.value)/100; syncScope(); };
+  dutyWrap.appendChild(duty); bench.sc_duty=dutyWrap; sigRow.appendChild(dutyWrap);
+  left.appendChild(sigRow);
+
+  // measurements
+  const meas=el("div","scope-meas");
+  ["Vpp","Vrms","Period","Freq","Duty"].forEach(k=>{ const c=el("div","meas-cell");
+    c.appendChild(el("span","meas-k",k)); const v=el("span","meas-v","—"); c.appendChild(v); bench["m_"+k]=v; meas.appendChild(c); });
+  left.appendChild(meas);
+  grid.appendChild(left);
+
+  // ---- right: lessons ----
+  const lessonsCol=el("aside","scope-lessons");
+  lessonsCol.appendChild(el("h3","lessons-h","Scope Lessons"));
+  const holder=el("div","scope-lesson-holder"); lessonsCol.appendChild(holder);
+  bench.scopeHolder=holder;
+  renderScopeLessons(lessonsCol);
+  grid.appendChild(lessonsCol);
+
+  scr.appendChild(grid);
+  app.appendChild(scr);
+
+  // canvas setup + loop
+  const ctx=canvas.getContext("2d");
+  function fit(){ const DPR=Math.min(devicePixelRatio||1,2); const w=screenWrap.clientWidth, h=Math.round(w*0.52);
+    canvas.width=w*DPR; canvas.height=h*DPR; canvas.style.width=w+"px"; canvas.style.height=h+"px"; ctx.setTransform(DPR,0,0,DPR,0,0); bench.scW=w; bench.scH=h; }
+  fit();
+  bench.scFit=fit; bench.scCtx=ctx; bench.scCanvas=canvas;
+  syncScope();
+  function loop(){ drawScope(); if(scope.running && document.body.contains(canvas)) scope.raf=requestAnimationFrame(loop); }
+  loop();
+  if(!scope.running) drawScope();
+}
+function syncScope(){
+  if(bench.sc_vdiv) bench.sc_vdiv.textContent=fmtVdiv(scope.vdiv);
+  if(bench.sc_tdiv) bench.sc_tdiv.textContent=fmtTime(scope.tdiv);
+  if(bench.sc_duty) bench.sc_duty.style.display = scope.sig==="pwm"?"flex":"none";
+  const m=measure();
+  const set=(k,val)=>{ if(bench["m_"+k]) bench["m_"+k].textContent=val; };
+  set("Vpp", m.vpp.toFixed(m.vpp<10?2:0)+" V");
+  set("Vrms", m.vrms.toFixed(m.vrms<10?2:0)+" V");
+  set("Period", fmtTime(m.period));
+  set("Freq", m.freq==null?"—":(m.freq>=1000?(m.freq/1000)+" kHz":m.freq+" Hz"));
+  set("Duty", m.duty==null?"—":Math.round(m.duty*100)+" %");
+  if(!scope.running) drawScope();
+}
+function drawScope(){
+  const ctx=bench.scCtx, W=bench.scW, H=bench.scH; if(!ctx)return;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle="#06120f"; ctx.fillRect(0,0,W,H);
+  const dx=W/10, dy=H/8, cy=H/2;
+  // graticule
+  ctx.strokeStyle="rgba(45,212,191,0.14)"; ctx.lineWidth=1; ctx.beginPath();
+  for(let i=0;i<=10;i++){ctx.moveTo(i*dx,0);ctx.lineTo(i*dx,H);} for(let j=0;j<=8;j++){ctx.moveTo(0,j*dy);ctx.lineTo(W,j*dy);} ctx.stroke();
+  ctx.strokeStyle="rgba(45,212,191,0.4)"; ctx.beginPath(); ctx.moveTo(0,cy);ctx.lineTo(W,cy);ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();
+  // trace
+  const s=SIGS[scope.sig];
+  ctx.strokeStyle="#7dffca"; ctx.lineWidth=2; ctx.shadowColor="#2dd4bf"; ctx.shadowBlur=6; ctx.beginPath();
+  for(let x=0;x<=W;x++){ const t=(x/W)*10*scope.tdiv; const v=s.v(t,s,scope);
+    const y=cy - (v/scope.vdiv)*dy; x===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
+  ctx.stroke(); ctx.shadowBlur=0;
+  // sweeping beam
+  if(!reduce && scope.running){ scope.beam=(scope.beam+W/90)%W;
+    ctx.fillStyle="rgba(125,255,202,0.10)"; ctx.fillRect(scope.beam,0,2,H); }
+  // labels
+  ctx.fillStyle="#5eead4"; ctx.font="11px 'JetBrains Mono',monospace";
+  ctx.fillText(fmtVdiv(scope.vdiv)+"/div",8,16); ctx.fillText(fmtTime(scope.tdiv)+"/div",8,H-8);
+}
+function renderScopeLessons(col){
+  const holder=bench.scopeHolder; if(!holder)return; holder.innerHTML="";
+  const chips=el("div","scope-chips");
+  SCOPE_LESSONS.forEach(L=>{ const b=el("button","scope-chip"+(scope.lesson===L.id?" sel":"")+(state.done.has(L.id)?" done":""));
+    b.innerHTML=`${state.done.has(L.id)?"✓ ":""}${L.title}`; b.onclick=()=>startScopeLesson(L.id); chips.appendChild(b); });
+  holder.appendChild(chips);
+  const body=el("div","scope-lesson-body"); holder.appendChild(body);
+  const L=SCOPE_LESSONS.find(x=>x.id===scope.lesson);
+  if(!L){ body.innerHTML="<p class='free'>Pick a lesson, or just explore: change the signal and knobs and watch the measurements track.</p>"; return; }
+  if(L.choice){
+    body.appendChild(el("div","la-teach","A mystery waveform is on the screen. <b>Which one is it?</b>"));
+    const opts=el("div","choice-row");
+    L.choice.forEach(k=>{ const b=el("button","btn small ghost",SIGS[k].name); b.onclick=()=>{
+      const fb=$(".scope-fb",body); if(k===scope.idKey){ done(L); mark(fb,true,`Correct — it's a <b>${SIGS[k].name.toLowerCase()}</b> wave.`);} else mark(fb,false,`Not quite — look at the shape again.`);
+    }; opts.appendChild(b); });
+    body.appendChild(opts); body.appendChild(el("div","la-feedback scope-fb"));
+  } else if(L.dutyChoice){
+    body.appendChild(el("div","la-teach","This is a PWM signal. <b>Duty cycle</b> = fraction of each period the signal is high. Read the trace and pick the duty."));
+    const opts=el("div","choice-row");
+    L.dutyChoice.forEach(d=>{ const b=el("button","btn small ghost",Math.round(d*100)+"%"); b.onclick=()=>{
+      const fb=$(".scope-fb",body); if(Math.abs(d-scope.duty)<0.01){ done(L); mark(fb,true,`Correct — high for ${Math.round(d*100)}% of each cycle.`);} else mark(fb,false,`Look at how long it stays high vs. the full period.`);
+    }; opts.appendChild(b); });
+    body.appendChild(opts); body.appendChild(el("div","la-feedback scope-fb"));
+  } else {
+    body.appendChild(el("div","la-teach",L.goal));
+    const chk=el("button","btn small go","Check my setup ✓");
+    chk.onclick=()=>{ const m=measure(); const fb=$(".scope-fb",body);
+      if(L.check(m,scope)){ done(L); mark(fb,true,L.ok(m)); } else mark(fb,false,"Not there yet — adjust the knob and check again."); };
+    body.appendChild(chk); body.appendChild(el("div","la-feedback scope-fb"));
+  }
+  function mark(fb,ok,msg){ fb.className="la-feedback scope-fb show "+(ok?"ok":"bad"); fb.innerHTML=msg; }
+  function done(L){ if(!state.done.has(L.id)){ state.done.add(L.id); saveProgress(); } const c=$(`.scope-chip.sel`); if(c){c.classList.add("done");} }
+}
+function startScopeLesson(id){
+  const L=SCOPE_LESSONS.find(x=>x.id===id); scope.lesson=id;
+  if(L.id==="sc-id"){ const keys=L.choice; scope.idKey=keys[(Math.random()*keys.length)|0]; scope.sig=scope.idKey; }
+  else if(L.dutyChoice){ scope.sig="pwm"; scope.duty=L.dutyChoice[(Math.random()*L.dutyChoice.length)|0]; }
+  else if(L.sig&&L.sig!=="?"){ scope.sig=L.sig; }
+  if(bench.sc_sel) bench.sc_sel.value=scope.sig;
+  renderScopeLessons(); syncScope();
+}
+
+/* ================================================================
+   INIT
+   ================================================================ */
+document.addEventListener("DOMContentLoaded",()=>{
+  $$(".tab").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+  background();
+  route();
+  renderProgress();
+});
+
+})();
+
+</script>
+</body>
+</html>
